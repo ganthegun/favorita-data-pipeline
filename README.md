@@ -40,63 +40,83 @@ This project implements a complete **ETL (Extract, Transform, Load)** pipeline f
 
 ## 🏗️ Architecture
 
-### 📦 Main ETL Pipeline
-
 ```
-                                 ╔════════════════════════════════════════════════════════════════════╗
-                                 ║                      FAVORITA DATA PIPELINE                        ║
-                                 ╚════════════════════════════════════════════════════════════════════╝
+╔══════════════════════════════════════════════════════════════════════════════════════════════════════════╗
+║                                     FAVORITA DATA PIPELINE                                               ║
+║                              End-to-End ETL & Real-Time Streaming Architecture                           ║
+╚══════════════════════════════════════════════════════════════════════════════════════════════════════════╝
 
-┌───────────────────┐        ┌───────────────────┐       ┌───────────────────┐        ┌───────────────────┐
-│   📂 RAW DATA     │       │   🧹 CLEANSE      │       │   🔄 TRANSFORM    │       │   📊 AGGREGATE    │
-│                   │        │                   │       │                   │        │                   │
-│  • train.csv      │──────▶│  cleanse.ipynb    │──────▶│  transform.ipynb  │──────▶│  aggregate.ipynb  │
-│  • stores.csv     │        │                   │       │                   │        │                   │
-│  • items.csv      │        │  Validate &       │       │  Join & Enrich    │        │  Temporal &       │
-│  • oil.csv        │        │  Clean Data       │       │  Tables           │        │  Categorical      │
-│  • holidays.csv   │        │                   │       │                   │        │                   │
-└───────────────────┘        └─────────┬─────────┘       └─────────┬─────────┘        └─────────┬─────────┘
-                                      │                           │                           │
+
+┏━━━━━━━━━━━━━━━━━━━┓       ┏━━━━━━━━━━━━━━━━━━━┓       ┏━━━━━━━━━━━━━━━━━━━┓       ┏━━━━━━━━━━━━━━━━━━━┓
+┃  📂 RAW DATA      ┃       ┃  🧹 CLEANSE      ┃       ┃  🔄 TRANSFORM     ┃      ┃  📊 AGGREGATE     ┃
+┃  ─────────────    ┃       ┃  ──────────       ┃       ┃  ──────────       ┃       ┃  ──────────       ┃
+┃                   ┃       ┃                   ┃       ┃                   ┃       ┃                   ┃
+┃ • train.csv       ┃━━━━━▶┃ cleanse.ipynb     ┃━━━━━━▶┃ transform.ipynb   ┃━━━━━━▶┃ aggregate.ipynb  ┃
+┃ • stores.csv      ┃       ┃                   ┃       ┃                   ┃       ┃                   ┃
+┃ • items.csv       ┃       ┃ ✓ Validate        ┃       ┃ ⚡ Join & Enrich  ┃      ┃ 📅 Temporal       ┃
+┃ • oil.csv         ┃       ┃ ✓ Clean           ┃       ┃ ⚡ Master Tables  ┃      ┃ 📍 Geographical   ┃
+┃ • holidays.csv    ┃       ┃ ✓ Deduplicate     ┃       ┃ ⚡ Merge Oil &    ┃      ┃ 🏷️  Categorical   ┃
+┃ • transactions    ┃       ┃                   ┃       ┃   Holidays        ┃       ┃                   ┃
+┃                   ┃       ┃                   ┃       ┃                   ┃       ┃                   ┃
+┗━━━━━━━━━━━━━━━━━━━┛       ┗━━━━━━━━━┳━━━━━━━━━┛       ┗━━━━━━━━━┳━━━━━━━━━┛       ┗━━━━━━━━━┳━━━━━━━━━┛
+                                      ┃                           ┃                           ┃
                                       ▼                           ▼                           ▼
-                            ┌───────────────────┐       ┌───────────────────┐       ┌───────────────────┐
-                            │  🗄️ PostgreSQL    │      │  🗄️ PostgreSQL    │      │  🗄️ PostgreSQL    │
-                            │    [cleansed]     │       │   [transformed]   │       │   [aggregated]    │
-                            └───────────────────┘       └───────────────────┘       └───────────────────┘
-                                                                  │
-                                      ┌───────────────────────────┴───────────────────────────┐
-                                      ▼                                                       ▼
-                            ┌───────────────────┐                                   ┌───────────────────┐
-                            │   🔬 EDA          │                                  │  📈 VISUALIZE     │
-                            │                   │                                   │                   │
-                            │   eda.ipynb       │                                   │  visualization    │
-                            │                   │                                   │  .ipynb           │
-                            │   ML Clustering   │                                   │                   │
-                            │   & Analysis      │                                   │  Charts &         │
-                            │                   │                                   │  Insights         │
-                            └───────────────────┘                                   └───────────────────┘
-```
-
-### ⚡ Real-Time Streaming Pipeline
-
-```
-                         ╔════════════════════════════════════════════════════════════════════╗
-                         ║                       STREAMING ARCHITECTURE                        ║
-                         ╚════════════════════════════════════════════════════════════════════╝
-
-              ┌───────────────────┐        ┌───────────────────┐       ┌───────────────────┐
-              │  🗄️ PostgreSQL    │       │   📨 KAFKA        │       │   ⚡ SPARK        │
-              │                   │        │                   │       │                   │
-              │   [transformed]   │──────▶│  producer.ipynb   │──────▶│  consumer.ipynb   │
-              │                   │        │                   │       │                   │
-              │   Source Data     │        │   Message Queue   │       │   Structured      │
-              │                   │        │                   │       │   Streaming       │
-              └───────────────────┘        └───────────────────┘       └───────────────────┘
-                                                     │
-                                                     ▼
-                                           ┌───────────────────┐
-                                           │    🚨 ALERTS      │
-                                           │   (7,500+ txn)    │
-                                           └───────────────────┘
+                         ╔═══════════════════════╗   ╔═══════════════════════╗   ╔═══════════════════════╗
+                         ║   🗄️  PostgreSQL      ║  ║   🗄️  PostgreSQL      ║   ║   🗄️  PostgreSQL      ║
+                         ║   Schema: cleansed    ║   ║  Schema: transformed  ║   ║  Schema: aggregated   ║
+                         ╠═══════════════════════╣   ╠═══════════════════════╣   ╠═══════════════════════╣
+                         ║                       ║   ║                       ║   ║                       ║
+                         ║ 📋 sales              ║  ║ 📊 sales_master       ║   ║ 📅 temporal           ║
+                         ║ 🏪 stores             ║  ║ 🔄 transactions       ║   ║ 🏷️  categorical       ║
+                         ║ 📦 items              ║  ║    _master            ║    ║ 📍 geographical      ║
+                         ║ 🛢️  oils              ║  ║                       ║    ║                       ║
+                         ║ 🎉 holidays_events    ║  ║                       ║    ║                       ║
+                         ║ 💳 transactions       ║  ║                       ║    ║                       ║
+                         ║                       ║   ║                       ║   ║                       ║
+                         ╚═══════════════════════╝   ╚═══════════┳═══════════╝   ╚═══════════┳═══════════╝
+                                                                 ┃                           ┃
+                    ╔════════════════════════════════════════════╬                           ┃
+                    ┃                                            ┃                           ┃
+         ┏━━━━━━━━━━▼━━━━━━━━━━┓                                 ┃                           ┃
+         ┃  ⚡ STREAMING       ┃                                 ┃                           ┃                    
+         ┃  ─────────────      ┃                                 ┃                           ┃                    
+         ┃                     ┃                                 ┃                           ┃                    
+         ┃  📨 Kafka Producer  ┃                      ┏━━━━━━━━━━▼━━━━━━━━━┓        ┏━━━━━━━━▼━━━━━━━━┓
+         ┃  producer.ipynb     ┃                      ┃  🔬 EDA            ┃        ┃ 📈 VISUALIZE    ┃
+         ┃                     ┃                      ┃  ──────            ┃         ┃ ───────────     ┃
+         ┃  • Read txn_master  ┃                      ┃                    ┃         ┃                 ┃
+         ┃  • Publish Events   ┃                      ┃  eda.ipynb         ┃         ┃ visualization   ┃
+         ┗━━━━━━━━━┳━━━━━━━━━━━┛                      ┃                    ┃         ┃ .ipynb          ┃
+                   ┃                                  ┃ • Correlation      ┃         ┃                 ┃
+                   ┃                                  ┃ • KMeans Cluster   ┃         ┃ • Line Charts   ┃
+                   ▼                                  ┃ • Statistical      ┃         ┃ • Bar Charts    ┃
+       ┏━━━━━━━━━━━━━━━━━━━━┓                         ┃   Analysis         ┃         ┃ • Insights      ┃
+       ┃  📨 Kafka Topic    ┃                         ┃                    ┃        ┃                  ┃
+       ┃  ───────────────   ┃                         ┗━━━━━━━━━━━━━━━━━━━━┛         ┗━━━━━━━━━━━━━━━━━┛
+       ┃                    ┃
+       ┃ transaction-events ┃
+       ┗━━━━━━━━━┳━━━━━━━━━━┛
+                 ┃
+                 ▼
+       ┏━━━━━━━━━━━━━━━━━━━━┓
+       ┃  ⚡ Spark Stream   ┃
+       ┃  ──────────────    ┃
+       ┃                    ┃
+       ┃  consumer.ipynb    ┃
+       ┃                    ┃
+       ┃ • Read from Kafka  ┃
+       ┃ • Process Stream   ┃
+       ┃ • Monitor Metrics  ┃
+       ┗━━━━━━━━━┳━━━━━━━━━━┛
+                 ┃
+                 ▼
+       ┏━━━━━━━━━━━━━━━━━━━━┓
+       ┃  🚨 ALERTS         ┃
+       ┃  ────────          ┃
+       ┃                    ┃
+       ┃ Threshold:         ┃
+       ┃ 7,500+ txns/store  ┃
+       ┗━━━━━━━━━━━━━━━━━━━━┛
 ```
 
 ---
